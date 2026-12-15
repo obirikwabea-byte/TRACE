@@ -1,11 +1,13 @@
 # Reproducibility manifest
 
-> **Scope of this folder.** The interactive demo (`demo/`), the paper source (`paper/`), the thesis document, the old architecture figures and internal working notes are not published here, because the demo and paper still describe the retracted v11 result. Rows in this manifest that refer to them describe the private working copy. Result files are in `results/`.
+> **Scope of this folder.** The interactive demo (`demo/`), the paper source (`paper/`), the thesis document, sample images, the old architecture figures and internal working notes are not published here, because the demo and paper still describe the retracted v11 result. Rows in this manifest that refer to them describe the private working copy. Result files are in `results/`.
 
 
 Maps every reported result to the code, checkpoint, data and settings that produced it.
 Status values: **headline** (reported), **superseded** (kept for audit), **retracted** (not to be cited), **MISSING** (needed but not in this repo).
 Keep this file updated whenever a run is added; last updated 2026-12-14.
+
+**Naming:** version numbers (v3, v5, v11, v16 ...) are internal bookkeeping for file names and this manifest; the paper uses descriptive names (target localiser, mask-gated Concealer, ablation arm names) and does not mention them.
 
 ## 1. Data
 
@@ -54,6 +56,9 @@ Keep this file updated whenever a run is added; last updated 2026-12-14.
 | `notebooks/colab_retrain_concealer_alignment.ipynb` | v12/v13/v14 investigation; `results/nb10_alignment_loss_results.json` | retracted result, kept as the negative-result record |
 | `notebooks/colab_retrain_concealer_multiseed.ipynb` | v11 retrained from 3 seeds | audit |
 | `scripts/diagnose_weak_detector.py` | `results/weak_detector_diagnosis_*` (why v3 failed on DEFACTO) | headline |
+| `notebooks/colab_ablations.ipynb` | ablations, each stage 1 only (seed 1) with one change, one test evaluation: full (reference = `joint_v16_masked_best.pt`), no mask gate (loss-only confinement), no GroupNorm, no false-alarm term, no size penalty, no saturation penalty, budget 0.03 and 0.05; writes `ablation_{arm}_test_results.json` | to run |
+| `notebooks/colab_cross_architecture_transfer.ipynb` | trains three localisers of different design (DeepLabV3+ ResNet-50, SegFormer MiT-B2, FPN EfficientNet-B3) with the target's recipe (ImageNet encoder, BCE+Dice, source-balanced, LR 1e-4, batch 16, 40 epochs, seed 0, final epoch), then shows the same attacked test images to the target and the new localisers: our Concealer (3 seeds, hash-checked), masked BIM and PGD-conceal and global FGSM/BIM built on the target, random noise in the mask as control; writes `localiser_{arch}.pt`, `transfer_results.json` | to run |
+| `scripts/make_figures.py` | all paper and thesis figures from `results/*.json` into `figures/paper/` (PDF, PNG, captions); the example figure also needs the v16 and v5 checkpoints in `models/` | current |
 | `demo/app.py` | Gradio demo; currently loads v11 + v3 | needs updating to the new Concealer |
 | `paper/` | IEEE paper (`TRACE_IEEE_paper.tex`, `.docx`, `references.bib`) | **must be rewritten** (still describes v11 as confined) |
 
