@@ -14,7 +14,7 @@ Code, notebooks and results for the TRACE study. Every reported number is mapped
 |---|---|
 | `REPRODUCIBILITY.md` | manifest: checkpoints with SHA-256, code-to-result map, run log, determinism notes, open gaps |
 | `notebooks/` | Colab notebooks (outputs stripped). `colab_*` are the numbered experiments; `original_lab_notebook_cleaned.ipynb` is the June 2026 lab notebook (see the cell map in the manifest) |
-| `results/` | `nb02` to `nb10` and the weak-detector diagnosis come from the original runs (retracted v11 Concealer, Supervisor v3). Kept for audit; **do not cite them as evidence of confinement or concealment**. Results of the December 2026 runs are written to Drive by the notebooks; copy them here as they are finalised |
+| `results/` | `nb02` to `nb10` and the weak-detector diagnosis come from the original runs (retracted v11 Concealer, Supervisor v3). Kept for audit; **do not cite them as evidence of confinement or concealment**. All other files here are the December 2026 results for the v16 Concealer (seeds 1 to 3, attack comparison, explanation and detector, defence, diagnostics) with their environment records |
 | `scripts/` | stand-alone evaluation and diagnosis scripts |
 | `models/` | checkpoints are not stored in git; see `models/README.md` |
 | `requirements.txt` | Python packages used |
@@ -23,7 +23,7 @@ Code, notebooks and results for the TRACE study. Every reported number is mapped
 
 All experiments run in Google Colab on a GPU (an A100 was used). Each notebook mounts Drive, unzips the processed dataset, checks that the checkpoint it loads matches the SHA-256 recorded in the manifest, and saves its results and an environment record (`*_environment.json`) next to its output.
 
-Order of the current experiments: `colab_retrain_supervisor` (Supervisor v5), `colab_retrain_concealer_masked` then `..._round2` (Concealer v16), `colab_eval_v16_test` (single test evaluation), `colab_fair_attack_comparison`, `colab_explanation_detector_suppression`, `colab_retrained_defence`, `colab_defence_footprint_test`, and `colab_train_concealer_seed` for additional seeds.
+Order of the current experiments: `colab_retrain_supervisor` (Supervisor v5), `colab_retrain_concealer_masked` then `..._round2` (Concealer v16), `colab_eval_v16_test` (single test evaluation), `colab_fair_attack_comparison`, `colab_explanation_detector_suppression`, `colab_retrained_defence`, `colab_defence_footprint_test`, and `colab_train_concealer_seed` for seeds 2 and 3 (forged region still detected after attack: 1.88%, 1.33%, 1.10% for seeds 1 to 3; clean 32.9%).
 
 ## Data
 
@@ -31,4 +31,4 @@ CASIA v2.0 and DEFACTO (copy-move, inpainting) are not redistributed. The proces
 
 ## Known limitations
 
-See section 6 of `REPRODUCIBILITY.md`. The main ones: single-seed headline results until the extra seeds finish, black-box transfer to Mantra-Net, SPAN and ForensicsSAM not yet re-run for the new attack, and the original June notebook still being a chronological lab notebook rather than clean per-stage scripts.
+See section 6 of `REPRODUCIBILITY.md`. The main ones: black-box transfer to Mantra-Net, SPAN and ForensicsSAM not yet re-run for the new attack, and the original June notebook still being a chronological lab notebook rather than clean per-stage scripts.
