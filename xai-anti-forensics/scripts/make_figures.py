@@ -308,8 +308,66 @@ def fig_retraction():
          "far more background, so its F1 drop came from false alarms. The mask-gated Concealer hides the forgery without them.")
 
 
+# ---------------------------------------------------------------- 7. ablations
+def fig_ablation():
+    arms = [("full", "full model\n(stage 1)", BLUE), ("no_mask_gate", "no mask gate", RED), ("no_groupnorm", "no GroupNorm", ORANGE),
+            ("no_false_alarm_term", "no false-alarm\nterm", GREY), ("no_size_penalty", "no size penalty", GREY),
+            ("no_saturation_penalty", "no saturation\npenalty", ORANGE), ("budget_0.05", "budget 0.05", GREEN), ("budget_0.03", "budget 0.03", GREEN)]
+    data = {a: load(f"ablation_{a}_test_results.json")["summary_v5"] for a, _, _ in arms}
+    fig, (a, b) = plt.subplots(1, 2, figsize=(COL2, 2.7), gridspec_kw={"width_ratios": [1.25, 1]})
+    for key, label, colour in arms:
+        d = data[key]
+        a.scatter(d["psnr"], 100 * d["recall_attacked"], s=60 if key == "full" else 38, color=colour, marker="*" if key == "full" else "o", zorder=3)
+        dx, dy = {"no_mask_gate": (0.3, 0.7), "no_groupnorm": (0.3, 0.5), "no_saturation_penalty": (0.3, 0.2), "no_size_penalty": (-2.6, -0.95),
+                  "no_false_alarm_term": (0.4, -0.95), "budget_0.05": (-0.4, 0.95), "budget_0.03": (-1.8, 1.25), "full": (-1.4, 1.35)}[key]
+        text = "full model" if key == "full" else label.replace("\n", " ")
+        a.annotate(text, (d["psnr"], 100 * d["recall_attacked"]), (d["psnr"] + dx, 100 * d["recall_attacked"] + dy), fontsize=6)
+    a.set_xlabel("PSNR (dB), higher is less visible"); a.set_ylabel("Forged region still detected (%)")
+    a.set_title("(a) Strength against visibility")
+    x = np.arange(len(arms))
+    out = [1000 * data[k]["change_outside"] for k, _, _ in arms]
+    b.bar(x, out, color=[c for _, _, c in arms])
+    b.set_xticks(x); b.set_xticklabels([l for _, l, _ in arms], rotation=60, ha="right", fontsize=6)
+    b.set_ylabel("Mean change outside the\nforged region ($\\times10^{-3}$)")
+    b.set_title("(b) Confinement")
+    fig.tight_layout()
+    save(fig, "fig7_ablations",
+         "Ablations, each trained for stage 1 only with one change (single seed) and scored on the full test set. (a) Detection "
+         "of the forged region against PSNR; the star is the full model. Removing the saturation penalty or GroupNorm weakens the "
+         "attack; the budget can be reduced with little loss of strength. (b) Without the mask gate, change appears outside the forged "
+         "region (by construction it is exactly zero otherwise).")
+
+
+# ---------------------------------------------------------------- 8. transfer
+def fig_transfer():
+    d = load("transfer_results.json")["summary"]
+    locs = [("target_unet_r34", "Target\n(U-Net, ResNet-34)"), ("deeplabv3plus_r50", "DeepLabV3+\n(ResNet-50)"),
+            ("segformer_b2", "SegFormer\n(transformer)"), ("fpn_effb3", "FPN\n(EfficientNet-B3)")]
+    bars = [("ours", "ours (mean of 3 seeds)", BLUE), ("bim_masked_0.10", "masked BIM", ORANGE), ("pgd_conceal_masked_0.10", "per-image PGD", PURPLE),
+            ("fgsm_global_0.03", "global FGSM (30.6 dB)", RED), ("bim_global_0.03", "global BIM (36.4 dB)", "#8B3A3A"), ("random_noise_masked", "random noise in mask", GREY)]
+    fig, ax = plt.subplots(figsize=(COL2, 2.7))
+    w = 0.13
+    for i, (key, label, colour) in enumerate(bars):
+        vals, lo, hi = [], [], []
+        for loc, _ in locs:
+            if key == "ours":
+                seeds = [100 * d[f"{loc} | ours_seed{s}"]["relative_recall_drop"] for s in (1, 2, 3)]
+                vals.append(np.mean(seeds)); lo.append(np.mean(seeds) - min(seeds)); hi.append(max(seeds) - np.mean(seeds))
+            else:
+                vals.append(100 * d[f"{loc} | {key}"]["relative_recall_drop"]); lo.append(0); hi.append(0)
+        ax.bar(np.arange(len(locs)) + (i - 2.5) * w, vals, w, color=colour, label=label, yerr=[lo, hi] if key == "ours" else None,
+               capsize=1.5, error_kw={"linewidth": 0.7})
+    ax.set_xticks(np.arange(len(locs))); ax.set_xticklabels([l for _, l in locs])
+    ax.set_ylabel("Drop in forged region detected (%)"); ax.set_ylim(0, 112)
+    ax.legend(frameon=False, ncol=3, loc="upper right", fontsize=6)
+    save(fig, "fig8_transfer",
+         "Transfer to other localisers. Every attack was built using only the target. Bars show the drop in the share of the forged "
+         "region detected, relative to each localiser's clean figure; error bars for our attack span the three seeds. Among attacks "
+         "confined to the forged region, ours transfers best; global attacks transfer well but alter the whole image.")
+
+
 if __name__ == "__main__":
-    for make in (fig_pipeline, fig_examples, fig_attacks, fig_permutation, fig_defence, fig_seeds, fig_retraction):
+    for make in (fig_pipeline, fig_examples, fig_attacks, fig_permutation, fig_defence, fig_seeds, fig_ablation, fig_transfer, fig_retraction):
         make()
     (OUT / "captions.txt").write_text("".join(f"{k}\n{v}\n\n" for k, v in CAPTIONS.items()), encoding="utf-8")
     print("figures and captions in", OUT)
