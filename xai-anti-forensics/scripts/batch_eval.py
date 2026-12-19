@@ -223,7 +223,7 @@ def test_split(manifest):
 
 # ---------------------------------------------------------------------------
 # Per-image metrics — copied verbatim from demo/app.py so numbers match the
-# exact formulas in the thesis metric definitions (ESS/PCS/AGP/SRR definitions).
+# exact formulas in demo/app.py (ESS/PCS/AGP/SRR definitions).
 # ---------------------------------------------------------------------------
 def compute_bdf(H_A, H_B, x, x_att, f1_clean, f1_attacked,
                  alpha=0.4, beta=0.35, gamma=0.25):

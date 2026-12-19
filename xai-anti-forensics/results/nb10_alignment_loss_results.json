@@ -42,7 +42,7 @@
   },
 
   "results_full_test_split_N_2246": {
-    "metric_definitions_note": "Same exact formulas as scripts/batch_eval.py / notebooks/colab_batch_eval.ipynb (ESS/PCS/AGP/SRR per the thesis metric definitions Sec 2.6.1), vanilla Grad-CAM only (LayerCAM already shown not to matter).",
+    "metric_definitions_note": "Same exact formulas as scripts/batch_eval.py / notebooks/colab_batch_eval.ipynb (ESS/PCS/AGP/SRR per demo/app.py), vanilla Grad-CAM only (LayerCAM already shown not to matter).",
     "baseline_joint_v11": {
       "f1_clean": 0.2925, "f1_attacked": 0.1179, "pcs": 0.1646, "ess": 0.6082, "agp": 0.0325, "srr": 0.2563
     },

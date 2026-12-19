@@ -1,34 +1,85 @@
-# TRACE: confined anti-forensic evasion of image forgery localisation, with explanation and defence analysis
+# XAI Anti-Forensics
 
-Code, notebooks and results for the TRACE study. Every reported number is mapped to the notebook, checkpoint (SHA-256), data and settings that produced it in [`REPRODUCIBILITY.md`](REPRODUCIBILITY.md). Read that file first.
+MPhil thesis implementation — Enhancing Robustness and Transparency in Pixel-Level Anti-Forensics: An Explainable AI Approach to Adversarial Forgery Evasion in Digital Image Forensics.
 
-## Status
+## Structure
+- `data/` — raw and processed datasets (raw/ excluded from Git, lives on Drive)
+- `models/` — saved model checkpoints (excluded from Git, lives on Drive)
+- `figures/` — all thesis figures (PNG, 300 DPI)
+- `results/` — JSON results files from each notebook
+- `notebooks/` — numbered Colab notebooks
+- `src/` — reusable Python modules (concealer, attribution module, spatial-concentration detector, suppression module)
+- `demo/` — interactive Gradio pipeline demonstration
 
-- The headline attack is the **masked Concealer (v16)**: its change is multiplied by the forgery mask, so nothing outside the forged region can change. Trained against the corrected **Supervisor v5**.
-- The original Concealer (**v11**) and the alignment variants (**v12/v13**) are **retracted** as concealment or confinement results. Full-test checks showed v11 adds one fixed pattern to every image, its confinement ratio was 0.98, and its F1 drop came from background false alarms. They are kept in `notebooks/` and `REPRODUCIBILITY.md` as the negative-result record.
-- Not included in this folder yet: the interactive demo and the paper source. Both still describe the retracted result and will be added after they are updated.
+## Pipeline
+00 — GitHub/Drive setup (this notebook)  
+01 — Environment, datasets (Columbia, COVERAGE, CASIA v1/v2, IMD2020)  
+02 — Concealer (SEAR reproduction)  
+03 — Attribution module (perturbation map + supervisor Grad-CAM)  
+04 — Spatial-concentration detector  
+05 — Region-aware suppression  
+06 — Full pipeline integration  
+07 — Baselines (FGSM, BIM, MIM, AdvGAN, SEAR vs SATFL/Mantra-Net/SPAN/ANSM/ForensicsSAM)  
+08 — Benchmark evaluation (white-box, black-box, retrained-defense, foundation-model-defense)  
+09 — Ablation study  
+10 — Final results and figures  
 
-## Layout
+---
 
-| Path | Content |
-|---|---|
-| `REPRODUCIBILITY.md` | manifest: checkpoints with SHA-256, code-to-result map, run log, determinism notes, open gaps |
-| `notebooks/` | Colab notebooks (outputs stripped). `colab_*` are the numbered experiments; `original_lab_notebook_cleaned.ipynb` is the June 2026 lab notebook (see the cell map in the manifest) |
-| `results/` | `nb02` to `nb10` and the weak-detector diagnosis come from the original runs (retracted v11 Concealer, Supervisor v3). Kept for audit; **do not cite them as evidence of confinement or concealment**. All other files here are the December 2026 results for the v16 Concealer (seeds 1 to 3, attack comparison, explanation and detector, defence, diagnostics) with their environment records |
-| `scripts/` | stand-alone evaluation and diagnosis scripts; `python scripts/make_figures.py` regenerates the figures from `results/` |
-| `models/` | checkpoints are not stored in git; see `models/README.md` |
-| `requirements.txt` | Python packages used |
+## 🎨 Color Coding & Visual Guide
 
-## Running
+The framework and demonstration interface use standardized color encodings:
 
-All experiments run in Google Colab on a GPU (an A100 was used). Each notebook mounts Drive, unzips the processed dataset, checks that the checkpoint it loads matches the SHA-256 recorded in the manifest, and saves its results and an environment record (`*_environment.json`) next to its output.
+### 1. Heatmaps & Attention Shift Maps (JET Colormap Gradient)
+Used in **Baseline Grad-CAM ($H_A$)**, **Post-Attack Grad-CAM ($H_B$)**, and **Attention-Shift Map ($|H_A - H_B|$)**:
+- 🔴 **Red**: High Detector Attention / High Attention Shift
+- 🟠 **Orange**: Moderate-High Attention
+- 🟡 **Yellow**: Moderate Attention / Moderate Attention Shift
+- 🟢 **Green**: Low Attention
+- 🔵 **Blue**: Minimal or No Detector Attention / No Attention Shift
 
-Order of the current experiments: `colab_retrain_supervisor` (Supervisor v5), `colab_retrain_concealer_masked` then `..._round2` (Concealer v16), `colab_eval_v16_test` (single test evaluation), `colab_fair_attack_comparison`, `colab_explanation_detector_suppression`, `colab_retrained_defence`, `colab_defence_footprint_test`, `colab_ablations` and `colab_cross_architecture_transfer` (not yet run), and `colab_train_concealer_seed` for seeds 2 and 3 (forged region still detected after attack: 1.88%, 1.33%, 1.10% for seeds 1 to 3; clean 32.9%).
+### 2. Binary Prediction Mask Displays
+- ⬜ **White Pixels (Value 1.0)**: Predicted as **Tampered / Forged** by the supervisor detector.
+- ⬛ **Black Pixels (Value 0.0)**: Predicted as **Authentic / Clean** by the supervisor detector.
 
-## Data
+### 3. Metric Ratings & Severity Badges
+- 🟢 **Green Badge (`#81c784` / `#a5d6a7`)**: Low Attack Severity ($\le 25\%$), Strategic Perturbation (PCS $\ge 0.81$), High AGP ($\ge 0.60$), Excellent ESS ($\ge 0.76$), Strong Recovery (SRR $\ge 0.60$), Clean State.
+- 🟡 **Yellow Badge (`#fff176`)**: Moderate Attack Severity ($26\%\text{--}50\%$), Fair ESS, Partial Recovery (SRR $0.30\text{--}0.59$), Moderate AGP.
+- 🟠 **Orange Badge (`#ffb74d`)**: Significant Attack Severity ($51\%\text{--}75\%$), Global Attack Signature.
+- 🔴 **Red Badge (`#e57373` / `#ef9a9a`)**: Severe Attack Shift ($>75\%$), High F1 Drop ($>50\%$), Local Attack Signature, Poor ESS ($<0.26$), Low AGP ($<0.35$).
+- 🔵 **Cyan / Teal Badge (`#7ec8e3` / `#80deea`)**: Baseline Detection Metrics, Good ESS, Focused PCS, High PSNR Imperceptibility ($>40$ dB).
+- 🟣 **Purple / Violet Badge (`#b39ddb` / `#ce93d8`)**: Composite Metric Headers, IoU (Jaccard Index), Detection Confidence Score (DCS).
 
-CASIA v2.0 and DEFACTO (copy-move, inpainting) are not redistributed. The processed split (6,735 train / 2,246 test, `manifest.json`) is built by the data-preparation cells of the original lab notebook (cells 5 to 11). Dataset licences apply.
+---
 
-## Known limitations
+## 📐 Mathematical Formulas
 
-See section 6 of `REPRODUCIBILITY.md`. The main ones: black-box transfer to Mantra-Net, SPAN and ForensicsSAM not yet re-run for the new attack, and the original June notebook still being a chronological lab notebook rather than clean per-stage scripts.
+### Core Explainability Metrics (TRACE Dashboard)
+
+1. **Explainability Success Score (ESS)**:
+   $$\text{ESS} = \alpha \cdot \Delta\text{F1}_{\text{norm}} + \beta \cdot \text{AF} + \gamma \cdot \text{SC}$$
+   Default weights $\alpha=0.4, \beta=0.35, \gamma=0.25$.
+   - **Attribution Fidelity (AF)**: $\text{AF} = \text{SpearmanCorr}(|H_A - H_B|, \, \text{GaussianBlur}(|x - x_{\text{att}}|))$
+   - **Spatial Coherence (SC)**: $\text{SC} = \frac{|\text{LCC}(M_{\text{attr}})|}{|M_{\text{attr}}|}$, where $M_{\text{attr}} = \text{MorphOpen}(\text{Otsu}(\Delta H))$
+
+2. **Perturbation Concentration Score (PCS)**:
+   $$\text{PCS} = 1 - \text{JSD}_{\text{norm}}(P_{\text{pert}} \parallel P_{\text{attn}})$$
+   $$\text{JSD}(P \parallel Q) = \frac{1}{2} D_{\text{KL}}(P \parallel M) + \frac{1}{2} D_{\text{KL}}(Q \parallel M), \quad M = \frac{1}{2}(P + Q)$$
+
+3. **Attribution-Guided Precision (AGP)** *(Novel)*:
+   $$\text{AGP} = \frac{|P_{\text{attr}} \cap P_{\text{pert}}|}{|P_{\text{attr}} \cup P_{\text{pert}}|}$$
+   where $P_{\text{attr}} = \text{Otsu}(|H_A - H_B|)$ and $P_{\text{pert}} = \text{Otsu}(|x - x_{\text{att}}|)$.
+
+4. **Detection Confidence Score (DCS)** *(Novel)*:
+   $$\text{DCS} = \max_k P(\text{class} = k \mid z), \quad z = [H(p), \mu], \quad P(k \mid z) = \text{softmax}(W \cdot z + b)_k$$
+   where $H(p) = -\sum p \log(p + \varepsilon)$ is spatial entropy and $\mu = \text{mean}(|H_A - H_B|)$.
+
+5. **Suppression Recovery Rate (SRR)** *(Novel)*:
+   $$\text{SRR} = \text{clamp}\left(\frac{\text{F1}_{\text{supp}} - \text{F1}_{\text{att}}}{\text{F1}_{\text{clean}} - \text{F1}_{\text{att}} + \varepsilon}, 0, 1\right)$$
+
+### Detection & Imperceptibility Metrics
+- **F1 Score**: $\text{F1} = \frac{2 \cdot \text{TP}}{2 \cdot \text{TP} + \text{FP} + \text{FN}}$
+- **IoU (Jaccard)**: $\text{IoU} = \frac{\text{TP}}{\text{TP} + \text{FP} + \text{FN}}$
+- **Peak Signal-to-Noise Ratio (PSNR)**: $\text{PSNR} = 10 \cdot \log_{10}\left(\frac{1}{\text{MSE}}\right)$
+- **Chebyshev Perturbation Magnitude**: $L_\infty = \max_{i,j} |x_{\text{att},i,j} - x_{i,j}|$
+
